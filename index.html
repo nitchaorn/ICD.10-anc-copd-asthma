@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏥 ค้นหารหัส ICD-10 - รพ.แปลงยาว</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700;800&family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --anc: #ff6b9d;
+    --anc-light: #fff0f6;
+    --anc-dark: #c94b7b;
+    --copd: #3b82f6;
+    --copd-light: #eff6ff;
+    --copd-dark: #1d4ed8;
+    --other: #10b981;
+    --other-light: #ecfdf5;
+    --other-dark: #047857;
+    --bg: #fdf4ff;
+    --white: #ffffff;
+    --gray: #6b7280;
+    --dark: #1f2937;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', 'Noto Sans Thai', sans-serif;
+    background: linear-gradient(135deg, #fdf4ff 0%, #fff0f6 50%, #eff6ff 100%);
+    min-height: 100vh;
+    color: var(--dark);
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #ff6b9d, #c084fc, #60a5fa);
+    padding: 20px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(255,107,157,0.4);
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: -20px;
+    width: 80px; height: 80px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .nurse-svg {
+    width: 70px;
+    height: 70px;
+    flex-shrink: 0;
+  }
+  .header-text h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: white;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    line-height: 1.2;
+  }
+  .header-text p {
+    color: rgba(255,255,255,0.9);
+    font-size: 0.9rem;
+    margin-top: 4px;
+  }
+  .hospital-badge {
+    background: rgba(255,255,255,0.25);
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 20px;
+    padding: 4px 14px;
+    color: white;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-top: 8px;
+    display: inline-block;
+    backdrop-filter: blur(10px);
+  }
+
+  /* SEARCH BOX */
+  .search-container {
+    padding: 20px 16px 0;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .search-box {
+    background: white;
+    border-radius: 20px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    border: 2px solid transparent;
+    transition: border 0.3s;
+  }
+  .search-box:focus-within {
+    border-color: var(--anc);
+    box-shadow: 0 4px 20px rgba(255,107,157,0.2);
+  }
+  .search-icon { font-size: 1.3rem; }
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--dark);
+    background: transparent;
+  }
+  .search-box input::placeholder { color: #aaa; }
+  .clear-btn {
+    background: #f3f4f6;
+    border: none;
+    border-radius: 50%;
+    width: 28px; height: 28px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--gray);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+  .clear-btn:hover { background: #e5e7eb; }
+  .result-count {
+    text-align: center;
+    padding: 8px;
+    color: var(--gray);
+    font-size: 0.85rem;
+  }
+
+  /* TABS */
+  .tabs-wrapper {
+    padding: 16px 16px 0;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0;
+    padding: 10px 18px;
+    border: 2px solid transparent;
+    border-radius: 50px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    transition: all 0.25s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .tab-btn[data-tab="anc"] {
+    background: var(--anc-light);
+    color: var(--anc-dark);
+    border-color: var(--anc);
+  }
+  .tab-btn[data-tab="anc"].active, .tab-btn[data-tab="anc"]:hover {
+    background: var(--anc);
+    color: white;
+    box-shadow: 0 4px 12px rgba(255,107,157,0.4);
+  }
+  .tab-btn[data-tab="copd"] {
+    background: var(--copd-light);
+    color: var(--copd-dark);
+    border-color: var(--copd);
+  }
+  .tab-btn[data-tab="copd"].active, .tab-btn[data-tab="copd"]:hover {
+    background: var(--copd);
+    color: white;
+    box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+  }
+  .tab-btn[data-tab="other"] {
+    background: var(--other-light);
+    color: var(--other-dark);
+    border-color: var(--other);
+  }
+  .tab-btn[data-tab="other"].active, .tab-btn[data-tab="other"]:hover {
+    background: var(--other);
+    color: white;
+    box-shadow: 0 4px 12px rgba(16,185,129,0.4);
+  }
+  .tab-btn[data-tab="all"] {
+    background: #f3f4f6;
+    color: #374151;
+    border-color: #d1d5db;
+  }
+  .tab-btn[data-tab="all"].active, .tab-btn[data-tab="all"]:hover {
+    background: #374151;
+    color: white;
+    box-shadow: 0 4px 12px rgba(55,65,81,0.3);
+  }
+
+  /* CONTENT */
+  .content {
+    padding: 12px 16px 80px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+  .section-header.anc { background: linear-gradient(135deg, var(--anc), #f9a8d4); color: white; }
+  .section-header.copd { background: linear-gradient(135deg, var(--copd), #93c5fd); color: white; }
+  .section-header.other { background: linear-gradient(135deg, var(--other), #6ee7b7); color: white; }
+
+  /* ICD CARDS */
+  .icd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .icd-card {
+    background: white;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border-left: 4px solid transparent;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .icd-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  }
+  .icd-card.anc { border-left-color: var(--anc); }
+  .icd-card.copd { border-left-color: var(--copd); }
+  .icd-card.other { border-left-color: var(--other); }
+
+  .rank-badge {
+    background: #f3f4f6;
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--gray);
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .icd-code {
+    font-weight: 800;
+    font-size: 0.95rem;
+    font-family: 'Courier New', monospace;
+    padding: 2px 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .anc .icd-code { background: var(--anc-light); color: var(--anc-dark); }
+  .copd .icd-code { background: var(--copd-light); color: var(--copd-dark); }
+  .other .icd-code { background: var(--other-light); color: var(--other-dark); }
+
+  .icd-info { flex: 1; }
+  .icd-thai {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--dark);
+    line-height: 1.4;
+  }
+  .icd-english {
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-top: 2px;
+    font-style: italic;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+    padding: 2px 5px;
+    border-radius: 6px;
+  }
+  .icd-card:hover .copy-btn { opacity: 1; }
+  .copy-btn:hover { background: #f3f4f6; }
+
+  /* HIGHLIGHT */
+  .highlight { background: #fef08a; border-radius: 3px; padding: 0 2px; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--gray);
+  }
+  .empty-state .emoji { font-size: 3rem; }
+  .empty-state p { margin-top: 12px; font-size: 1rem; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: #1f2937;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: transform 0.3s;
+    z-index: 999;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 12px;
+    color: var(--gray);
+    font-size: 0.75rem;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: rgba(255,255,255,0.8);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #e5e7eb;
+  }
+
+  @media (max-width: 600px) {
+    .icd-grid { grid-template-columns: 1fr; }
+    .header-text h1 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <!-- Nurse SVG Illustration -->
+    <svg class="nurse-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- Body/uniform -->
+      <ellipse cx="50" cy="72" rx="22" ry="20" fill="#ffffff"/>
+      <!-- Uniform collar -->
+      <path d="M38,62 Q50,70 62,62 L65,85 Q50,90 35,85 Z" fill="#f0f9ff"/>
+      <!-- Red cross on uniform -->
+      <rect x="46" y="68" width="8" height="3" rx="1" fill="#ff6b9d"/>
+      <rect x="48.5" y="65.5" width="3" height="8" rx="1" fill="#ff6b9d"/>
+      <!-- Neck -->
+      <rect x="46" y="52" width="8" height="10" rx="4" fill="#fde68a"/>
+      <!-- Head -->
+      <ellipse cx="50" cy="46" rx="16" ry="18" fill="#fde68a"/>
+      <!-- Face - eyes -->
+      <ellipse cx="44" cy="44" rx="2.5" ry="3" fill="white"/>
+      <ellipse cx="56" cy="44" rx="2.5" ry="3" fill="white"/>
+      <circle cx="44" cy="44.5" r="1.5" fill="#1f2937"/>
+      <circle cx="56" cy="44.5" r="1.5" fill="#1f2937"/>
+      <circle cx="44.7" cy="43.8" r="0.6" fill="white"/>
+      <circle cx="56.7" cy="43.8" r="0.6" fill="white"/>
+      <!-- Blush -->
+      <ellipse cx="40" cy="48" rx="3" ry="2" fill="#ffb3c6" opacity="0.6"/>
+      <ellipse cx="60" cy="48" rx="3" ry="2" fill="#ffb3c6" opacity="0.6"/>
+      <!-- Nose -->
+      <ellipse cx="50" cy="47" rx="1.5" ry="1" fill="#f59e0b" opacity="0.5"/>
+      <!-- Smile -->
+      <path d="M44,51 Q50,56 56,51" stroke="#d97706" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <!-- Nurse hat -->
+      <ellipse cx="50" cy="30" rx="18" ry="5" fill="white"/>
+      <rect x="32" y="27" width="36" height="6" rx="3" fill="white"/>
+      <rect x="44" y="24" width="12" height="9" rx="2" fill="white"/>
+      <!-- Cross on hat -->
+      <rect x="48" y="25.5" width="4" height="1.5" rx="0.5" fill="#ff6b9d"/>
+      <rect x="49.25" y="24.5" width="1.5" height="4" rx="0.5" fill="#ff6b9d"/>
+      <!-- Hair sides -->
+      <ellipse cx="34" cy="46" rx="5" ry="8" fill="#92400e"/>
+      <ellipse cx="66" cy="46" rx="5" ry="8" fill="#92400e"/>
+      <!-- Arms -->
+      <ellipse cx="28" cy="72" rx="6" ry="12" rx="5" fill="white" transform="rotate(-10,28,72)"/>
+      <ellipse cx="72" cy="72" rx="6" ry="12" fill="white" transform="rotate(10,72,72)"/>
+      <!-- Stethoscope -->
+      <path d="M62,65 Q70,70 68,76 Q66,80 62,80" stroke="#60a5fa" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="62" cy="80" r="3" fill="#60a5fa"/>
+    </svg>
+    <div class="header-text">
+      <h1>🔍 ค้นหารหัส ICD-10</h1>
+      <p>ระบบค้นหารหัสโรค ภาษาไทย - อ่านง่าย ใช้สะดวก</p>
+      <span class="hospital-badge">🏥 โรงพยาบาลแปลงยาว จ.ฉะเชิงเทรา</span>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-container">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="พิมพ์รหัส ICD หรือชื่อโรค เช่น Z340, ฝากครรภ์, COPD..." autocomplete="off">
+    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button>
+  </div>
+  <div class="result-count" id="resultCount"></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrapper">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">🏥 ทั้งหมด</button>
+    <button class="tab-btn" data-tab="anc" onclick="switchTab('anc')">🤰 แผนกฝากครรภ์ (ANC)</button>
+    <button class="tab-btn" data-tab="copd" onclick="switchTab('copd')">🫁 คลินิก COPD/Asthma</button>
+    <button class="tab-btn" data-tab="other" onclick="switchTab('other')">🩺 แผนกอื่นๆ</button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content" id="mainContent"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">📋 คัดลอกรหัสแล้ว!</div>
+
+<!-- FOOTER -->
+<div class="footer">💖 พัฒนาโดย พว.นิชนารถ ปานอ่ำ · รพ.แปลงยาว · ICD-10 ฉบับภาษาไทย</div>
+
+<script>
+const ICD_DATA = {
+  anc: [
+    // ====== ฝากครรภ์ / ANC ======
+    { rank:1,  code:"Z340",  thai:"ฝากครรภ์ครั้งที่ 1",                                         eng:"Supervision of normal first pregnancy",                           grp:"ANC ทั่วไป" },
+    { rank:2,  code:"Z348",  thai:"ฝากครรภ์ครั้งที่ 2, 3, 4",                                    eng:"Supervision of other normal pregnancy",                           grp:"ANC ทั่วไป" },
+    { rank:3,  code:"Z351",  thai:"ประวัติคลอดก่อนกำหนด",                                         eng:"Supervision - previous pre-term delivery",                        grp:"ANC เสี่ยงสูง" },
+    { rank:4,  code:"Z359",  thai:"ครรภ์เสี่ยงสูง (ไม่ระบุ)",                                     eng:"Supervision of high-risk pregnancy, unspecified",                 grp:"ANC เสี่ยงสูง" },
+    { rank:5,  code:"Z355",  thai:"ตั้งครรภ์อายุเกิน 35 ปี (Elderly primigravida)",               eng:"Supervision - elderly primigravida",                              grp:"ANC เสี่ยงสูง" },
+    { rank:6,  code:"Z356",  thai:"ตั้งครรภ์อายุต่ำกว่า 20 ปี (Young primigravida)",              eng:"Supervision - young primigravida",                                grp:"ANC เสี่ยงสูง" },
+    { rank:7,  code:"Z358",  thai:"ครรภ์เสี่ยงสูงอื่นๆ / คัดกรองดาวน์ซินโดรม 1 / NIPT 1",       eng:"Supervision - other high-risk pregnancies",                       grp:"ANC เสี่ยงสูง" },
+    { rank:8,  code:"Z321",  thai:"ตรวจพบการตั้งครรภ์ / ยืนยันการตั้งครรภ์",                      eng:"Pregnant state, incidental",                                      grp:"ANC ทั่วไป" },
+    { rank:9,  code:"Z320",  thai:"ตรวจไม่พบการตั้งครรภ์",                                        eng:"Pregnancy not confirmed",                                         grp:"ANC ทั่วไป" },
+    // คัดกรอง / ตรวจเลือด
+    { rank:10, code:"Z114",  thai:"คัดกรอง HIV ในหญิงตั้งครรภ์และสามี",                           eng:"Screening for HIV",                                               grp:"คัดกรอง" },
+    { rank:11, code:"Z113",  thai:"คัดกรองซิฟิลิสในหญิงตั้งครรภ์และสามี",                         eng:"Screening for syphilis",                                          grp:"คัดกรอง" },
+    { rank:12, code:"Z130",  thai:"คัดกรองทาลัสซีเมียในหญิงตั้งครรภ์และสามี (รายใหม่)",           eng:"Screening for thalassemia",                                       grp:"คัดกรอง" },
+    { rank:13, code:"Z115",  thai:"คัดกรองไวรัสตับอักเสบบี",                                      eng:"Screening for hepatitis B",                                       grp:"คัดกรอง" },
+    { rank:14, code:"Z131",  thai:"เจาะน้ำตาล (คัดกรองเบาหวาน)",                                  eng:"Screening for diabetes mellitus",                                 grp:"คัดกรอง" },
+    { rank:15, code:"Z360",  thai:"คัดกรองดาวน์ซินโดรม 2 / NIPT 2 (ตรวจโครโมโซมทารก)",           eng:"Antenatal screening - chromosomal anomalies",                     grp:"คัดกรอง" },
+    { rank:16, code:"Z133",  thai:"ประเมินสุขภาพจิต อายุ 15–34 ปี",                               eng:"Screening for mental disorders",                                  grp:"คัดกรอง" },
+    { rank:17, code:"Z136",  thai:"ประเมินสุขภาพจิต อายุ 35–59 ปี",                               eng:"Screening for cardiovascular disorders",                          grp:"คัดกรอง" },
+    { rank:18, code:"Z028",  thai:"ตรวจน้ำส่งตรวจปัสสาวะหาสารเสพติด",                             eng:"Encounter for administrative examinations",                       grp:"คัดกรอง" },
+    { rank:19, code:"Z768",  thai:"ฟังผลเลือด / ติดตามผลการตรวจ",                                 eng:"Other contact with health services",                              grp:"คัดกรอง" },
+    { rank:20, code:"Z017",  thai:"Repeat UA ผลปกติ / เจาะเลือดตามนัด / ส่งผลรพ.อื่น",            eng:"Encounter for examination",                                       grp:"คัดกรอง" },
+    // วัคซีน
+    { rank:21, code:"Z235",  thai:"ฉีดวัคซีน DT (เข็มที่ 1)",                                     eng:"Encounter for immunization - diphtheria-tetanus",                 grp:"วัคซีน" },
+    { rank:22, code:"Z236",  thai:"ฉีดวัคซีน DT (เข็มที่ 2)",                                     eng:"Encounter for immunization",                                      grp:"วัคซีน" },
+    { rank:23, code:"Z251",  thai:"ฉีดวัคซีนไข้หวัดใหญ่",                                         eng:"Encounter for influenza vaccination",                             grp:"วัคซีน" },
+    { rank:24, code:"Z237",  thai:"ฉีดวัคซีน aP (Whooping cough)",                                eng:"Encounter for pertussis vaccination",                             grp:"วัคซีน" },
+    // O00–O08 การตั้งครรภ์ที่สิ้นสุดด้วยการแท้ง
+    { rank:25, code:"O00",   thai:"การตั้งครรภ์นอกมดลูก (Ectopic pregnancy)",                     eng:"Ectopic pregnancy",                                               grp:"O00–O08 แท้ง" },
+    { rank:26, code:"O01",   thai:"การตั้งครรภ์ไข่ปลาอุก (Hydatidiform mole)",                    eng:"Hydatidiform mole",                                               grp:"O00–O08 แท้ง" },
+    { rank:27, code:"O02",   thai:"การตั้งครรภ์ผิดปกติแบบอื่น",                                   eng:"Other abnormal products of conception",                           grp:"O00–O08 แท้ง" },
+    { rank:28, code:"O020",  thai:"Blighted ovum / ไข่ฝ่อ",                                       eng:"Blighted ovum and nonhydatidiform mole",                          grp:"O00–O08 แท้ง" },
+    { rank:29, code:"O03",   thai:"การแท้งที่เกิดขึ้นเอง (Spontaneous abortion)",                  eng:"Spontaneous abortion",                                            grp:"O00–O08 แท้ง" },
+    { rank:30, code:"O04",   thai:"การทำแท้งโดยแพทย์ (Medical abortion)",                          eng:"Medical abortion",                                                grp:"O00–O08 แท้ง" },
+    { rank:31, code:"O05",   thai:"การแท้งแบบอื่น",                                               eng:"Other abortion",                                                  grp:"O00–O08 แท้ง" },
+    { rank:32, code:"O06",   thai:"การแท้ง ไม่ระบุรายละเอียด",                                     eng:"Unspecified abortion",                                            grp:"O00–O08 แท้ง" },
+    { rank:33, code:"O07",   thai:"การทำแท้งไม่สำเร็จ (Failed attempted abortion)",                eng:"Failed attempted abortion",                                       grp:"O00–O08 แท้ง" },
+    { rank:34, code:"O08",   thai:"ภาวะแทรกซ้อนหลังการแท้ง",                                       eng:"Complications following abortion",                                grp:"O00–O08 แท้ง" },
+    // O10–O16 ความดันโลหิตสูง / ครรภ์เป็นพิษ
+    { rank:35, code:"O10",   thai:"ความดันโลหิตสูงเดิม แทรกซ้อนการตั้งครรภ์และคลอด",              eng:"Pre-existing hypertension complicating pregnancy",                grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:36, code:"O11",   thai:"ความดันโลหิตสูงเดิม ร่วมกับมีโปรตีนในปัสสาวะ",                  eng:"Pre-existing hypertension with superimposed proteinuria",         grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:37, code:"O12",   thai:"บวมและมีโปรตีนในปัสสาวะระหว่างตั้งครรภ์ (ไม่มีความดันสูง)",    eng:"Gestational oedema and proteinuria without hypertension",         grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:38, code:"O13",   thai:"ความดันโลหิตสูงระหว่างตั้งครรภ์ ไม่มีโปรตีนในปัสสาวะ",         eng:"Gestational hypertension without significant proteinuria",        grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:39, code:"O14",   thai:"ครรภ์เป็นพิษ Pre-eclampsia",                                   eng:"Pre-eclampsia",                                                   grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:40, code:"O141",  thai:"ครรภ์เป็นพิษรุนแรง (Severe pre-eclampsia)",                    eng:"Severe pre-eclampsia",                                            grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:41, code:"O149",  thai:"ครรภ์เป็นพิษ ไม่ระบุ",                                         eng:"Pre-eclampsia, unspecified",                                      grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:42, code:"O15",   thai:"ชักจากครรภ์เป็นพิษ (Eclampsia)",                               eng:"Eclampsia",                                                       grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    { rank:43, code:"O16",   thai:"ความดันโลหิตสูงในมารดา ไม่ระบุรายละเอียด",                      eng:"Maternal hypertension, unspecified",                              grp:"O10–O16 ความดัน/ครรภ์เป็นพิษ" },
+    // O20–O29 ความผิดปกติของมารดา
+    { rank:44, code:"O20",   thai:"เลือดออกในระยะเริ่มตั้งครรภ์",                                  eng:"Haemorrhage in early pregnancy",                                  grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:45, code:"O21",   thai:"อาเจียนมากเกินไประหว่างตั้งครรภ์ (Hyperemesis gravidarum)",     eng:"Excessive vomiting in pregnancy",                                 grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:46, code:"O210",  thai:"อาเจียนมากเกินไปอย่างไม่รุนแรงระหว่างตั้งครรภ์",               eng:"Mild hyperemesis gravidarum",                                     grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:47, code:"O211",  thai:"อาเจียนมาก มีการรบกวนระบบเมตาบอลิซึม",                          eng:"Hyperemesis gravidarum with metabolic disturbance",               grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:48, code:"O212",  thai:"อาเจียนในระยะหลังของการตั้งครรภ์",                              eng:"Late vomiting of pregnancy",                                      grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:49, code:"O218",  thai:"อาเจียนจากสาเหตุอื่นระหว่างตั้งครรภ์",                         eng:"Other vomiting complicating pregnancy",                           grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:50, code:"O219",  thai:"อาเจียนระหว่างตั้งครรภ์ ไม่ระบุรายละเอียด",                    eng:"Vomiting of pregnancy, unspecified",                              grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:51, code:"O22",   thai:"ภาวะแทรกซ้อนของหลอดเลือดดำระหว่างตั้งครรภ์",                   eng:"Venous complications in pregnancy",                               grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:52, code:"O23",   thai:"การติดเชื้อในระบบสืบพันธุ์และทางเดินปัสสาวะระหว่างตั้งครรภ์",  eng:"Infections of genitourinary tract in pregnancy",                  grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:53, code:"O231",  thai:"Pyelonephritis ในหญิงตั้งครรภ์",                               eng:"Infections of kidney in pregnancy",                               grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:54, code:"O234",  thai:"หญิงตั้งครรภ์ติดเชื้อในระบบทางเดินปัสสาวะ (UTI)",              eng:"Infections of urethra in pregnancy",                              grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:55, code:"O235",  thai:"ช่องคลอดอักเสบขณะตั้งครรภ์",                                   eng:"Infections of genital tract in pregnancy",                        grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:56, code:"O24",   thai:"เบาหวานระหว่างตั้งครรภ์",                                       eng:"Diabetes mellitus in pregnancy",                                  grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:57, code:"O2440", thai:"เบาหวานขณะตั้งครรภ์ GDM (ไม่ระบุยา)",                          eng:"Gestational diabetes mellitus",                                   grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:58, code:"O25",   thai:"ภาวะทุพโภชนาการระหว่างตั้งครรภ์",                              eng:"Malnutrition in pregnancy",                                       grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:59, code:"O26",   thai:"การดูแลมารดาที่มีปัญหาอื่นๆ จากการตั้งครรภ์",                   eng:"Maternal care for conditions mostly related to pregnancy",         grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:60, code:"O260",  thai:"น้ำหนักเพิ่มมากเกินระหว่างตั้งครรภ์",                           eng:"Excessive weight gain in pregnancy",                              grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:61, code:"O261",  thai:"น้ำหนักเพิ่มน้อยระหว่างตั้งครรภ์",                             eng:"Low weight gain in pregnancy",                                    grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:62, code:"O262",  thai:"การดูแลมารดาที่มีประวัติแท้งเป็นอาจิณ",                         eng:"Pregnancy care, habitual aborter",                                grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:63, code:"O263",  thai:"ห่วงคุมกำเนิดค้างอยู่ในมดลูกระหว่างตั้งครรภ์",                 eng:"Retained intrauterine contraceptive device in pregnancy",         grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:64, code:"O264",  thai:"ผิวหนังอักเสบลายเริ่มระหว่างตั้งครรภ์",                         eng:"Herpes gestationis",                                              grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:65, code:"O265",  thai:"กลุ่มอาการความดันโลหิตต่ำของมารดา",                             eng:"Maternal hypotension syndrome",                                   grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:66, code:"O266",  thai:"ความผิดปกติของตับระหว่างตั้งครรภ์ ระหว่างคลอด และในระยะหลังคลอด", eng:"Liver disorders in pregnancy, childbirth and the puerperium",  grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:67, code:"O267",  thai:"การแยกกันของแนวประสานกระดูกหัวเหน่าระหว่างตั้งครรภ์และหลังคลอด", eng:"Subluxation of symphysis (pubis) in pregnancy and puerperium",  grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:68, code:"O268",  thai:"ภาวะอื่นที่ระบุรายละเอียดที่มีเหตุจากการตั้งครรภ์",             eng:"Other specified pregnancy-related conditions",                    grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:69, code:"O269",  thai:"ภาวะที่มีเหตุจากการตั้งครรภ์ ไม่ระบุรายละเอียด",               eng:"Pregnancy-related condition, unspecified",                        grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:70, code:"O28",   thai:"ความผิดปกติที่พบจากการตรวจคัดกรองมารดาก่อนคลอด",                eng:"Abnormal findings on antenatal screening of mother",              grp:"O20–O29 ความผิดปกติมารดา" },
+    { rank:71, code:"O29",   thai:"ภาวะแทรกซ้อนจากการระงับความรู้สึกระหว่างตั้งครรภ์",             eng:"Complications of anaesthesia during pregnancy",                   grp:"O20–O29 ความผิดปกติมารดา" },
+    // O30–O48 ทารกในครรภ์ / โพรงน้ำคร่ำ
+    { rank:72, code:"O30",   thai:"ครรภ์แฝด (Multiple pregnancy)",                                eng:"Multiple gestation",                                              grp:"O30–O48 ทารกในครรภ์" },
+    { rank:73, code:"O300",  thai:"ครรภ์แฝดสอง (Twins)",                                          eng:"Twin pregnancy",                                                  grp:"O30–O48 ทารกในครรภ์" },
+    { rank:74, code:"O301",  thai:"ครรภ์แฝดสาม (Triplets)",                                       eng:"Triplet pregnancy",                                               grp:"O30–O48 ทารกในครรภ์" },
+    { rank:75, code:"O302",  thai:"ครรภ์แฝดสี่ (Quadruplets)",                                    eng:"Quadruplet pregnancy",                                            grp:"O30–O48 ทารกในครรภ์" },
+    { rank:76, code:"O308",  thai:"ครรภ์แฝดอื่นๆ",                                                eng:"Other multiple gestation",                                        grp:"O30–O48 ทารกในครรภ์" },
+    { rank:77, code:"O309",  thai:"ครรภ์แฝด ไม่ระบุรายละเอียด",                                   eng:"Multiple gestation, unspecified",                                 grp:"O30–O48 ทารกในครรภ์" },
+    { rank:78, code:"O31",   thai:"ภาวะแทรกซ้อนที่เกิดเฉพาะในครรภ์แฝด",                          eng:"Complications specific to multiple gestation",                    grp:"O30–O48 ทารกในครรภ์" },
+    { rank:79, code:"O32",   thai:"การดูแลมารดาที่ทราบหรือสงสัยว่าทารกมีส่วนนำผิดปกติ",           eng:"Maternal care for known or suspected malpresentation",            grp:"O30–O48 ทารกในครรภ์" },
+    { rank:80, code:"O321",  thai:"ทารกท่าก้น (Breech presentation)",                             eng:"Maternal care for breech presentation",                           grp:"O30–O48 ทารกในครรภ์" },
+    { rank:81, code:"O322",  thai:"ทารกท่าขวาง (Transverse lie)",                                 eng:"Maternal care for transverse lie",                                grp:"O30–O48 ทารกในครรภ์" },
+    { rank:82, code:"O33",   thai:"การดูแลมารดาที่ทราบหรือสงสัยว่ามีการผิดสัดส่วน",               eng:"Maternal care for known or suspected disproportion",              grp:"O30–O48 ทารกในครรภ์" },
+    { rank:83, code:"O330",  thai:"การดูแลมารดา - การผิดสัดส่วนจากกระดูกเชิงกรานผิดรูป",          eng:"Maternal care - disproportion due to deformity of pelvis",        grp:"O30–O48 ทารกในครรภ์" },
+    { rank:84, code:"O331",  thai:"การดูแลมารดา - การผิดสัดส่วนจากกระดูกเชิงกรานแคบทั่วไป",       eng:"Maternal care - disproportion due to contracted pelvis",          grp:"O30–O48 ทารกในครรภ์" },
+    { rank:85, code:"O332",  thai:"การดูแลมารดา - การผิดสัดส่วนจากทางเข้าอุ้งเชิงกรานแคบ",        eng:"Maternal care - disproportion due to inlet contraction",          grp:"O30–O48 ทารกในครรภ์" },
+    { rank:86, code:"O333",  thai:"การดูแลมารดา - การผิดสัดส่วนจากทางออกอุ้งเชิงกรานแคบ",         eng:"Maternal care - disproportion due to outlet contraction",         grp:"O30–O48 ทารกในครรภ์" },
+    { rank:87, code:"O334",  thai:"การดูแลมารดา - การผิดสัดส่วนจากต้นเหตุทั้งมารดาและทารก",        eng:"Maternal care - disproportion of mixed maternal and fetal origin", grp:"O30–O48 ทารกในครรภ์" },
+    { rank:88, code:"O335",  thai:"การดูแลมารดา - การผิดสัดส่วนจากทารกขนาดใหญ่ผิดปกติ",           eng:"Maternal care - disproportion due to unusually large fetus",      grp:"O30–O48 ทารกในครรภ์" },
+    { rank:89, code:"O336",  thai:"การดูแลมารดา - การผิดสัดส่วนจากทารกหัวบาตร",                   eng:"Maternal care - disproportion due to hydrocephalic fetus",        grp:"O30–O48 ทารกในครรภ์" },
+    { rank:90, code:"O337",  thai:"การดูแลมารดา - การผิดสัดส่วนจากทารกผิดรูป",                    eng:"Maternal care - disproportion due to other fetal deformities",   grp:"O30–O48 ทารกในครรภ์" },
+    { rank:91, code:"O338",  thai:"การดูแลมารดา - การผิดสัดส่วนจากสาเหตุอื่น",                    eng:"Maternal care - disproportion of other origin",                   grp:"O30–O48 ทารกในครรภ์" },
+    { rank:92, code:"O339",  thai:"การดูแลมารดา - การผิดสัดส่วน ไม่ระบุรายละเอียด",               eng:"Maternal care - disproportion, unspecified",                      grp:"O30–O48 ทารกในครรภ์" },
+    { rank:93, code:"O34",   thai:"การดูแลมารดาที่ทราบหรือสงสัยว่าความผิดปกติในอุ้งเชิงกราน",     eng:"Maternal care for known or suspected abnormality of pelvic organ", grp:"O30–O48 ทารกในครรภ์" },
+    { rank:94, code:"O342",  thai:"Previous C/S (ผ่าตัดคลอดครั้งก่อน)",                           eng:"Maternal care due to uterine scar from previous surgery",         grp:"O30–O48 ทารกในครรภ์" },
+    { rank:95, code:"O343",  thai:"ปากมดลูกสั้น (Incompetent cervix)",                            eng:"Maternal care for incompetent cervix",                            grp:"O30–O48 ทารกในครรภ์" },
+    { rank:96, code:"O35",   thai:"การดูแลมารดาที่ทราบหรือสงสัยว่าทารกผิดปกติหรือได้รับอันตราย",  eng:"Maternal care for known or suspected fetal abnormality",          grp:"O30–O48 ทารกในครรภ์" },
+    { rank:97, code:"O36",   thai:"การดูแลมารดาที่ทราบหรือสงสัยว่าทารกมีปัญหาอื่น",               eng:"Maternal care for other known or suspected fetal problems",       grp:"O30–O48 ทารกในครรภ์" },
+    { rank:98, code:"O365",  thai:"ทารกเติบโตช้าในครรภ์ / น้ำหนักน้อยกว่าอายุครรภ์ (IUGR/SGA)", eng:"Maternal care for poor foetal growth",                            grp:"O30–O48 ทารกในครรภ์" },
+    { rank:99, code:"O366",  thai:"ทารกตัวโต (LGA - Large for gestational age)",                  eng:"Maternal care for excessive foetal growth",                       grp:"O30–O48 ทารกในครรภ์" },
+    { rank:100,code:"O369",  thai:"การดูแลมารดาที่ทารกในครรภ์มีปัญหา ไม่ระบุ",                    eng:"Maternal care for foetal problem, unspecified",                   grp:"O30–O48 ทารกในครรภ์" },
+    { rank:101,code:"O40",   thai:"ครรภ์มานน้ำ (Polyhydramnios)",                                  eng:"Polyhydramnios",                                                  grp:"O30–O48 ทารกในครรภ์" },
+    { rank:102,code:"O41",   thai:"ความผิดปกติอื่นของน้ำคร่ำและเยื่อถุงน้ำคร่ำ",                  eng:"Other disorders of amniotic fluid and membranes",                 grp:"O30–O48 ทารกในครรภ์" },
+    { rank:103,code:"O410",  thai:"น้ำคร่ำน้อย (Oligohydramnios)",                                 eng:"Oligohydramnios",                                                 grp:"O30–O48 ทารกในครรภ์" },
+    { rank:104,code:"O411",  thai:"การติดเชื้อของถุงน้ำคร่ำและเยื่อถุงน้ำคร่ำ",                   eng:"Infection of amniotic sac and membranes",                         grp:"O30–O48 ทารกในครรภ์" },
+    { rank:105,code:"O42",   thai:"ถุงน้ำคร่ำแตกก่อนเจ็บครรภ์ (PROM)",                           eng:"Premature rupture of membranes",                                  grp:"O30–O48 ทารกในครรภ์" },
+    { rank:106,code:"O43",   thai:"ความผิดปกติของรก",                                              eng:"Placental disorders",                                             grp:"O30–O48 ทารกในครรภ์" },
+    { rank:107,code:"O430",  thai:"กลุ่มอาการถ่ายเลือดผ่านรก",                                    eng:"Placental transfusion syndromes",                                 grp:"O30–O48 ทารกในครรภ์" },
+    { rank:108,code:"O431",  thai:"รกผิดรูป",                                                      eng:"Malformation of placenta",                                        grp:"O30–O48 ทารกในครรภ์" },
+    { rank:109,code:"O438",  thai:"ความผิดปกติแบบอื่นของรก",                                       eng:"Other placental disorders",                                       grp:"O30–O48 ทารกในครรภ์" },
+    { rank:110,code:"O439",  thai:"ความผิดปกติของรก ไม่ระบุรายละเอียด",                             eng:"Placental disorder, unspecified",                                 grp:"O30–O48 ทารกในครรภ์" },
+    { rank:111,code:"O44",   thai:"รกเกาะต่ำ (Placenta praevia)",                                  eng:"Placenta praevia",                                                grp:"O30–O48 ทารกในครรภ์" },
+    { rank:112,code:"O440",  thai:"รกเกาะต่ำ ไม่มีเลือดออก (Placenta previa)",                    eng:"Placenta praevia without haemorrhage",                            grp:"O30–O48 ทารกในครรภ์" },
+    { rank:113,code:"O441",  thai:"รกเกาะต่ำ มีเลือดออก (Placenta previa + haemorrhage)",         eng:"Placenta praevia with haemorrhage",                               grp:"O30–O48 ทารกในครรภ์" },
+    { rank:114,code:"O45",   thai:"รกลอกตัวก่อนกำหนด (Abruptio placentae)",                       eng:"Premature separation of placenta",                                grp:"O30–O48 ทารกในครรภ์" },
+    { rank:115,code:"O46",   thai:"เลือดออกก่อนคลอด ไม่ได้จำแนกไว้ที่ใด",                          eng:"Antepartum haemorrhage NEC",                                      grp:"O30–O48 ทารกในครรภ์" },
+    { rank:116,code:"O47",   thai:"เจ็บครรภ์เทียม (False labour)",                                eng:"False labour",                                                    grp:"O30–O48 ทารกในครรภ์" },
+    { rank:117,code:"O48",   thai:"ตั้งครรภ์ยาวนาน / อายุครรภ์เกิน 40 สัปดาห์ (Post-term)",      eng:"Post-term pregnancy",                                             grp:"O30–O48 ทารกในครรภ์" },
+    // O60–O75 ภาวะแทรกซ้อนของการเจ็บครรภ์และการคลอด
+    { rank:118,code:"O60",   thai:"เจ็บครรภ์และคลอดก่อนกำหนด (Preterm labour)",                   eng:"Preterm labour and delivery",                                     grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:119,code:"O61",   thai:"การชักนำให้เจ็บครรภ์ล้มเหลว (Failed induction)",               eng:"Failed induction of labour",                                      grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:120,code:"O62",   thai:"ความผิดปกติของแรงในการคลอด (Abnormal uterine action)",          eng:"Abnormalities of forces of labour",                               grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:121,code:"O63",   thai:"การคลอดยาวนาน (Prolonged labour)",                             eng:"Long labour",                                                     grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:122,code:"O64",   thai:"การคลอดติดขัดจากท่าและส่วนนำของทารกผิดปกติ",                    eng:"Obstructed labour due to malposition of fetus",                   grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:123,code:"O65",   thai:"การคลอดติดขัดจากความผิดปกติของเชิงกรานมารดา",                   eng:"Obstructed labour due to maternal pelvic abnormality",            grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:124,code:"O66",   thai:"การคลอดติดขัดแบบอื่น",                                         eng:"Other obstructed labour",                                         grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:125,code:"O660",  thai:"การคลอดติดขัดที่เกิดจากไหล่คลอดยาก (Shoulder dystocia)",       eng:"Obstructed labour due to shoulder dystocia",                      grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:126,code:"O67",   thai:"การเจ็บครรภ์และการคลอดมีภาวะตกเลือดระหว่างคลอดแทรกซ้อน",       eng:"Labour and delivery complicated by intrapartum haemorrhage",      grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:127,code:"O68",   thai:"การเจ็บครรภ์และการคลอดมีภาวะเครียดของทารกแทรกซ้อน",            eng:"Labour and delivery complicated by fetal distress",               grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:128,code:"O69",   thai:"การเจ็บครรภ์และการคลอดมีภาวะแทรกซ้อนของสายสะดือ",              eng:"Labour and delivery complicated by cord complications",            grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:129,code:"O690",  thai:"สายสะดือย้อยออกมา (Cord prolapse)",                            eng:"Labour and delivery complicated by prolapse of cord",             grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:130,code:"O691",  thai:"สายสะดือพันคอทารกและถูกกดทับ",                                 eng:"Labour and delivery complicated by cord around neck, with compression", grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:131,code:"O692",  thai:"สายสะดือพันกัน (Cord entanglement)",                           eng:"Labour and delivery complicated by other cord entanglement",      grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:132,code:"O693",  thai:"สายสะดือสั้น",                                                  eng:"Labour and delivery complicated by short cord",                   grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:133,code:"O694",  thai:"หลอดเลือดสายสะดือห้อยต่ำ",                                     eng:"Labour and delivery complicated by vasa praevia",                 grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:134,code:"O695",  thai:"มีรอยโรคของหลอดเลือดสายสะดือ",                                 eng:"Labour and delivery complicated by vascular lesion of cord",      grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:135,code:"O698",  thai:"ภาวะแทรกซ้อนของสายสะดืออื่นๆ",                                 eng:"Labour and delivery complicated by other cord complications",     grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:136,code:"O699",  thai:"ภาวะแทรกซ้อนของสายสะดือ ไม่ระบุรายละเอียด",                    eng:"Labour and delivery complicated by cord complications, unspecified", grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:137,code:"O70",   thai:"การฉีกขาดของฝีเย็บระหว่างคลอด (Perineal laceration)",          eng:"Perineal laceration during delivery",                             grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    { rank:138,code:"O71",   thai:"ความบาดเจ็บแบบอื่นทางสูติกรรม",                                eng:"Other obstetric trauma",                                          grp:"O60–O75 ภาวะแทรกซ้อนคลอด" },
+    // โรคที่แทรกซ้อนในการตั้งครรภ์
+    { rank:139,code:"O980",  thai:"วัณโรคในหญิงตั้งครรภ์ (TB)",                                   eng:"Tuberculosis complicating pregnancy",                              grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:140,code:"O981",  thai:"มารดาเป็นซิฟิลิส (Syphilis)",                                   eng:"Syphilis complicating pregnancy",                                 grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:141,code:"O982",  thai:"โรคหนองในในหญิงตั้งครรภ์ (Gonorrhoea)",                         eng:"Gonorrhoea complicating pregnancy",                               grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:142,code:"O983",  thai:"การติดเชื้อไวรัสอื่นในหญิงตั้งครรภ์",                           eng:"Other viral diseases complicating pregnancy",                     grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:143,code:"O984",  thai:"ไวรัสตับอักเสบบีในหญิงตั้งครรภ์ (Hep.B)",                      eng:"Viral hepatitis complicating pregnancy",                          grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:144,code:"O985",  thai:"Condyloma ในหญิงตั้งครรภ์",                                    eng:"Other viral diseases complicating pregnancy",                     grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:145,code:"O990",  thai:"ภาวะซีดในหญิงตั้งครรภ์ (Anaemia)",                             eng:"Anaemia complicating pregnancy",                                  grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:146,code:"O991",  thai:"หญิงตั้งครรภ์เป็นทาลัสซีเมีย",                                 eng:"Other diseases of blood complicating pregnancy",                  grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    { rank:147,code:"O992",  thai:"โรคต่อมไร้ท่อ / โรคอ้วน (Thyroid/Obesity) ในตั้งครรภ์",       eng:"Endocrine, nutritional and metabolic diseases complicating pregnancy", grp:"โรคแทรกซ้อนในตั้งครรภ์" },
+    // โรคอื่นที่เกี่ยวข้อง
+    { rank:148,code:"A519",  thai:"Early Syphilis (ซิฟิลิสระยะต้น)",                              eng:"Early syphilis, unspecified",                                     grp:"โรคติดเชื้อ" },
+    { rank:149,code:"A529",  thai:"Late Syphilis (ซิฟิลิสระยะปลาย)",                              eng:"Late syphilis, unspecified",                                      grp:"โรคติดเชื้อ" },
+    { rank:150,code:"B199",  thai:"Hep B (ไวรัสตับอักเสบบี - โรครวม)",                             eng:"Unspecified viral hepatitis",                                     grp:"โรคติดเชื้อ" },
+    { rank:151,code:"B15",   thai:"Hep A (ไวรัสตับอักเสบเอ - โรครวม)",                             eng:"Acute hepatitis A",                                               grp:"โรคติดเชื้อ" },
+    { rank:152,code:"E039",  thai:"ภาวะไทรอยด์ต่ำ (Hypothyroidism)",                              eng:"Hypothyroidism, unspecified",                                     grp:"โรคติดเชื้อ" },
+    { rank:153,code:"G919",  thai:"ภาวะน้ำในสมอง (Hydrocephalus) ทารกในครรภ์",                   eng:"Hydrocephalus, unspecified",                                      grp:"โรคติดเชื้อ" },
+    // Follow-up / บริหาร
+    { rank:154,code:"Z098",  thai:"F/U หลังการตรวจ และ advice",                                    eng:"Follow-up after other treatment",                                 grp:"F/U / บริหาร" },
+    { rank:155,code:"Z532",  thai:"ไม่รอตรวจ (Did not attend)",                                   eng:"Procedure not carried out",                                      grp:"F/U / บริหาร" },
+    { rank:156,code:"Z760",  thai:"รับนมผง / อาหารเหลว Feed NG",                                   eng:"Encounter for issue of repeat prescription",                     grp:"F/U / บริหาร" },
+  ],
+
+  copd: [
+    { rank:1,  code:"J440",  thai:"COPD กำเริบเฉียบพลัน (มีการติดเชื้อ)",                eng:"COPD with acute lower respiratory infection" },
+    { rank:2,  code:"J441",  thai:"COPD กำเริบเฉียบพลัน (ไม่ระบุ)",                      eng:"COPD with acute exacerbation" },
+    { rank:3,  code:"J449",  thai:"COPD (ไม่ระบุ)",                                      eng:"COPD, unspecified" },
+    { rank:4,  code:"J459",  thai:"โรคหืด / Asthma (ไม่ระบุ)",                           eng:"Asthma, unspecified" },
+    { rank:5,  code:"J450",  thai:"โรคหืดชนิดภูมิแพ้เป็นส่วนใหญ่",                       eng:"Predominantly allergic asthma" },
+    { rank:6,  code:"J451",  thai:"โรคหืดชนิดไม่ใช่ภูมิแพ้",                             eng:"Nonallergic asthma" },
+    { rank:7,  code:"J460",  thai:"Status asthmaticus",                                  eng:"Status asthmaticus" },
+    { rank:8,  code:"J41",   thai:"โรคหลอดลมอักเสบเรื้อรัง",                             eng:"Simple and mucopurulent chronic bronchitis" },
+    { rank:9,  code:"J430",  thai:"Macleod syndrome",                                    eng:"Unilateral emphysema" },
+    { rank:10, code:"J439",  thai:"ถุงลมโป่งพอง (Emphysema)",                            eng:"Emphysema, unspecified" },
+    { rank:11, code:"Z870",  thai:"ประวัติเคยเป็นโรคระบบทางเดินหายใจ",                    eng:"Personal history of respiratory disease" },
+    { rank:12, code:"Z825",  thai:"ประวัติครอบครัวเป็นโรคหืด",                            eng:"Family history of asthma" },
+    { rank:13, code:"J069",  thai:"Upper respiratory infection (URI)",                    eng:"Acute upper respiratory infection, unspecified" },
+    { rank:14, code:"J189",  thai:"ปอดอักเสบ (Pneumonia)",                               eng:"Pneumonia, unspecified" },
+    { rank:15, code:"J181",  thai:"ปอดอักเสบจากเชื้อไม่ระบุ (Lobar)",                    eng:"Lobar pneumonia, unspecified" },
+    { rank:16, code:"R05",   thai:"ไอ",                                                  eng:"Cough" },
+    { rank:17, code:"R060",  thai:"หายใจลำบาก (Dyspnea)",                                eng:"Dyspnoea" },
+    { rank:18, code:"R062",  thai:"หายใจมีเสียงวี้ด (Wheeze)",                           eng:"Wheezing" },
+    { rank:19, code:"R042",  thai:"ไอเป็นเลือด (Haemoptysis)",                           eng:"Haemoptysis" },
+    { rank:20, code:"J980",  thai:"โรคของหลอดลม ไม่ระบุที่อื่น",                          eng:"Diseases of bronchus NEC" },
+    { rank:21, code:"Z870",  thai:"F/U ผู้ป่วย COPD เรื้อรัง",                           eng:"Follow-up respiratory disease" },
+    { rank:22, code:"Z1389", thai:"คัดกรอง COPD / ตรวจสมรรถภาพปอด",                      eng:"Screening for other specified diseases" },
+    { rank:23, code:"Z8719", thai:"ประวัติสูบบุหรี่",                                     eng:"Personal history of tobacco use" },
+    { rank:24, code:"F172",  thai:"การพึ่งพาบุหรี่ (Nicotine dependence)",               eng:"Nicotine dependence" },
+    { rank:25, code:"J321",  thai:"ไซนัสอักเสบเรื้อรัง (Maxillary sinusitis)",           eng:"Chronic maxillary sinusitis" },
+    { rank:26, code:"J329",  thai:"ไซนัสอักเสบเรื้อรัง ไม่ระบุ",                         eng:"Chronic sinusitis, unspecified" },
+    { rank:27, code:"J309",  thai:"โรคจมูกอักเสบภูมิแพ้ (Allergic rhinitis)",            eng:"Allergic rhinitis, unspecified" },
+    { rank:28, code:"J45",   thai:"โรคหืด (ใช้ทั่วไป)",                                  eng:"Asthma" },
+    { rank:29, code:"U071",  thai:"COVID-19 (ยืนยัน)",                                   eng:"COVID-19, virus identified" },
+    { rank:30, code:"U072",  thai:"COVID-19 (สงสัย/ไม่ยืนยัน)",                          eng:"COVID-19, virus not identified" },
+  ],
+
+  other: [
+    // โรคทั่วไป / อายุรกรรม
+    { rank:1,  code:"I10",   thai:"ความดันโลหิตสูง (Hypertension)",                      eng:"Essential hypertension", cat:"อายุรกรรม" },
+    { rank:2,  code:"E119",  thai:"เบาหวานชนิดที่ 2 (ไม่ระบุภาวะแทรกซ้อน)",             eng:"Type 2 diabetes mellitus without complications", cat:"อายุรกรรม" },
+    { rank:3,  code:"E780",  thai:"ไขมันในเลือดสูง (Hypercholesterolaemia)",              eng:"Pure hypercholesterolaemia", cat:"อายุรกรรม" },
+    { rank:4,  code:"K219",  thai:"กรดไหลย้อน (GERD)",                                   eng:"Gastro-oesophageal reflux without oesophagitis", cat:"อายุรกรรม" },
+    { rank:5,  code:"K299",  thai:"โรคกระเพาะอาหาร (Gastritis)",                         eng:"Gastroduodenitis, unspecified", cat:"อายุรกรรม" },
+    { rank:6,  code:"M069",  thai:"โรคข้ออักเสบรูมาตอยด์",                               eng:"Rheumatoid arthritis, unspecified", cat:"อายุรกรรม" },
+    { rank:7,  code:"M179",  thai:"ข้อเข่าเสื่อม (Osteoarthritis of knee)",              eng:"Gonarthrosis, unspecified", cat:"อายุรกรรม" },
+    { rank:8,  code:"N189",  thai:"ไตวายเรื้อรัง (CKD)",                                 eng:"Chronic kidney disease, unspecified", cat:"อายุรกรรม" },
+    { rank:9,  code:"I509",  thai:"หัวใจล้มเหลว (Heart failure)",                        eng:"Heart failure, unspecified", cat:"อายุรกรรม" },
+    { rank:10, code:"I219",  thai:"กล้ามเนื้อหัวใจตาย (AMI)",                            eng:"Acute myocardial infarction, unspecified", cat:"อายุรกรรม" },
+    // เด็ก
+    { rank:11, code:"A090",  thai:"ท้องเสียเฉียบพลัน (Acute gastroenteritis)",           eng:"Other and unspecified gastroenteritis", cat:"กุมารเวช" },
+    { rank:12, code:"J029",  thai:"คอหอยอักเสบ (Pharyngitis)",                            eng:"Acute pharyngitis, unspecified", cat:"กุมารเวช" },
+    { rank:13, code:"J039",  thai:"ต่อมทอนซิลอักเสบ (Tonsillitis)",                      eng:"Acute tonsillitis, unspecified", cat:"กุมารเวช" },
+    { rank:14, code:"H669",  thai:"หูชั้นกลางอักเสบ (Otitis media)",                     eng:"Otitis media, unspecified", cat:"กุมารเวช" },
+    { rank:15, code:"B019",  thai:"อีสุกอีใส (Chickenpox)",                               eng:"Varicella without complication", cat:"กุมารเวช" },
+    // ผ่าตัด/ฉุกเฉิน
+    { rank:16, code:"K359",  thai:"ไส้ติ่งอักเสบ (Appendicitis)",                        eng:"Acute appendicitis without peritonitis", cat:"ศัลยกรรม" },
+    { rank:17, code:"S0200", thai:"กระดูกหัก (Fracture)",                                 eng:"Fracture of unspecified part of skull", cat:"ศัลยกรรม" },
+    { rank:18, code:"T142",  thai:"บาดแผลฉีกขาด (Laceration)",                           eng:"Open wound of unspecified body region", cat:"ศัลยกรรม" },
+    { rank:19, code:"K801",  thai:"นิ่วในถุงน้ำดี (Cholelithiasis)",                     eng:"Calculus of gallbladder", cat:"ศัลยกรรม" },
+    { rank:20, code:"N200",  thai:"นิ่วในไต (Urolithiasis)",                              eng:"Calculus of kidney", cat:"ศัลยกรรม" },
+    // ส่งเสริมสุขภาพ
+    { rank:21, code:"Z000",  thai:"ตรวจสุขภาพทั่วไป",                                    eng:"General medical examination", cat:"ส่งเสริมสุขภาพ" },
+    { rank:22, code:"Z230",  thai:"ฉีดวัคซีนโคเลร่า",                                    eng:"Encounter for vaccination against cholera", cat:"ส่งเสริมสุขภาพ" },
+    { rank:23, code:"Z249",  thai:"ฉีดวัคซีนอื่นๆ",                                      eng:"Encounter for prophylactic vaccination, unspecified", cat:"ส่งเสริมสุขภาพ" },
+    { rank:24, code:"Z411",  thai:"ขลิบหนังหุ้มปลาย (Circumcision)",                     eng:"Male genital cosmetic surgery", cat:"ส่งเสริมสุขภาพ" },
+    // จิตเวช
+    { rank:25, code:"F329",  thai:"โรคซึมเศร้า (Depression)",                            eng:"Depressive episode, unspecified", cat:"จิตเวช" },
+    { rank:26, code:"F419",  thai:"โรควิตกกังวล (Anxiety)",                              eng:"Anxiety disorder, unspecified", cat:"จิตเวช" },
+    { rank:27, code:"F209",  thai:"โรคจิตเภท (Schizophrenia)",                           eng:"Schizophrenia, unspecified", cat:"จิตเวช" },
+    // ผิวหนัง
+    { rank:28, code:"L309",  thai:"ผิวหนังอักเสบ (Dermatitis)",                          eng:"Dermatitis, unspecified", cat:"ผิวหนัง" },
+    { rank:29, code:"L509",  thai:"ลมพิษ (Urticaria)",                                   eng:"Urticaria, unspecified", cat:"ผิวหนัง" },
+    { rank:30, code:"L40",   thai:"โรคสะเก็ดเงิน (Psoriasis)",                           eng:"Psoriasis", cat:"ผิวหนัง" },
+  ]
+};
+
+let currentTab = 'all';
+let searchQuery = '';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  render();
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  searchQuery = '';
+  document.getElementById('clearBtn').style.display = 'none';
+  document.getElementById('resultCount').textContent = '';
+  render();
+}
+
+function highlight(text, query) {
+  if (!query) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(escaped, 'gi'), m => `<span class="highlight">${m}</span>`);
+}
+
+function matchItem(item, q) {
+  if (!q) return true;
+  const ql = q.toLowerCase();
+  return item.code.toLowerCase().includes(ql) ||
+         item.thai.toLowerCase().includes(ql) ||
+         (item.eng && item.eng.toLowerCase().includes(ql));
+}
+
+function renderSection(dept, label, emoji, colorClass, items, q) {
+  if (!items.length) return '';
+  let html = `<div class="section-header ${colorClass}">${emoji} ${label} <span style="margin-left:auto;font-size:0.8rem;opacity:0.85">${items.length} รายการ</span></div>`;
+  html += '<div class="icd-grid">';
+  items.forEach(item => {
+    html += `
+      <div class="icd-card ${colorClass}" onclick="copyCode('${item.code}')">
+        <span class="rank-badge">#${item.rank}</span>
+        <span class="icd-code">${highlight(item.code, q)}</span>
+        <div class="icd-info">
+          <div class="icd-thai">${highlight(item.thai, q)}</div>
+          <div class="icd-english">${highlight(item.eng || '', q)}</div>
+          ${(item.cat||item.grp) ? `<span style="font-size:0.7rem;color:#9ca3af;background:#f9fafb;border-radius:4px;padding:1px 6px;display:inline-block;margin-top:3px">${item.grp||item.cat}</span>` : ''}
+        </div>
+        <button class="copy-btn" title="คัดลอกรหัส">📋</button>
+      </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function render() {
+  const q = searchQuery.trim();
+  let html = '';
+  let total = 0;
+
+  const tabs = currentTab === 'all' ? ['anc', 'copd', 'other'] : [currentTab];
+  const meta = {
+    anc:   { label:'แผนกฝากครรภ์ (ANC)', emoji:'🤰', color:'anc' },
+    copd:  { label:'คลินิก COPD/Asthma', emoji:'🫁', color:'copd' },
+    other: { label:'แผนกอื่นๆ',           emoji:'🩺', color:'other' },
+  };
+
+  tabs.forEach(dept => {
+    const filtered = ICD_DATA[dept].filter(i => matchItem(i, q));
+    total += filtered.length;
+    html += renderSection(dept, meta[dept].label, meta[dept].emoji, meta[dept].color, filtered, q);
+  });
+
+  if (!total) {
+    html = `<div class="empty-state">
+      <div class="emoji">🔎</div>
+      <p>ไม่พบรหัส ICD ที่ตรงกับ "<strong>${q}</strong>"</p>
+      <p style="margin-top:8px;font-size:0.85rem">ลองพิมพ์รหัส เช่น Z340 หรือชื่อโรคภาษาไทย</p>
+    </div>`;
+  }
+
+  document.getElementById('mainContent').innerHTML = html;
+  if (q) {
+    document.getElementById('resultCount').textContent = `พบ ${total} รายการ`;
+  }
+}
+
+function copyCode(code) {
+  navigator.clipboard.writeText(code).then(() => {
+    const t = document.getElementById('toast');
+    t.textContent = `📋 คัดลอก "${code}" แล้ว!`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }).catch(() => {
+    // fallback
+    const el = document.createElement('textarea');
+    el.value = code;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    const t = document.getElementById('toast');
+    t.textContent = `📋 คัดลอก "${code}" แล้ว!`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  });
+}
+
+// Search event
+document.getElementById('searchInput').addEventListener('input', function() {
+  searchQuery = this.value;
+  const cb = document.getElementById('clearBtn');
+  cb.style.display = searchQuery ? 'flex' : 'none';
+  render();
+});
+
+// Init
+render();
+</script>
+</body>
+</html>
